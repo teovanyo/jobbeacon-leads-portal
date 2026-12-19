@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JobBeacon unsubscribe</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;max-width:560px;margin:70px auto;padding:0 22px;color:#0f172a;line-height:1.6}h1{font-size:22px}small{color:#64748b}</style></head>
+<body>
+{% if ok %}
+<h1>You're unsubscribed</h1>
+<p><strong>{{ email }}</strong> has been removed from JobBeacon outreach emails. You won't receive further emails from this campaign.</p>
+{% else %}
+<h1>Invalid link</h1>
+<p>This unsubscribe link is invalid or expired. Reply to the email and we'll remove you.</p>
+{% endif %}
+<p><small>JobBeacon · PO Box 235, Beverly, NJ 08010</small></p>
+</body></html>

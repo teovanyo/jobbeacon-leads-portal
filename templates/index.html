@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JobBeacon Leads</title>
+<style>
+  :root { --bg:#f6f8fb; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#2563eb; --accent2:#0ea5e9; --good:#15803d; --warn:#b45309; --bad:#b91c1c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
+  header { background:#0f172a; color:#fff; padding:14px 22px; display:flex; align-items:center; justify-content:space-between; gap:12px; position:sticky; top:0; z-index:10; }
+  header h1 { font-size:17px; margin:0; font-weight:700; letter-spacing:.2px; }
+  header .sub { color:#94a3b8; font-size:12px; margin-left:10px; }
+  header .right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button, .btn { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 12px; font-weight:600; cursor:pointer; font-size:13px; text-decoration:none; display:inline-block; }
+  button.secondary, .btn.secondary { background:#e2e8f0; color:#0f172a; }
+  button.ghost { background:transparent; color:#cbd5e1; border:1px solid #334155; }
+  button.green { background:var(--good); }
+  main { max-width:1400px; margin:0 auto; padding:18px 22px 60px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .card .k { font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); font-weight:700; }
+  .card .v { font-size:24px; font-weight:800; margin-top:4px; }
+  .card .s { font-size:11px; color:var(--muted); margin-top:2px; }
+  .tabs { display:flex; gap:6px; margin:14px 0; flex-wrap:wrap; }
+  .tab { background:#fff; border:1px solid var(--line); color:var(--ink); border-radius:999px; padding:7px 14px; font-weight:600; font-size:13px; cursor:pointer; }
+  .tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  input, select { border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:13px; background:#fff; color:var(--ink); }
+  input[type=search] { min-width:240px; flex:1; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); padding:8px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:8px 8px; border-bottom:1px solid #f1f5f9; vertical-align:top; }
+  tr:hover td { background:#f8fafc; }
+  .person { font-weight:700; }
+  .muted { color:var(--muted); }
+  .snippet { color:#475569; font-size:11.5px; margin-top:2px; max-width:420px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .pill { display:inline-block; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:700; background:#e2e8f0; color:#334155; white-space:nowrap; }
+  .pill.ready { background:#dcfce7; color:#166534; }
+  .pill.sent { background:#dbeafe; color:#1d4ed8; }
+  .pill.no_email, .pill.unverified, .pill.skipped_non_us, .pill.skipped_role, .pill.skipped_existing { background:#f1f5f9; color:#64748b; }
+  .pill.suppressed { background:#fee2e2; color:#991b1b; }
+  .pill.new { background:#fef3c7; color:#92400e; }
+  .lock { color:#94a3b8; font-size:11px; }
+  .pager { display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:12px; }
+  .empty { padding:30px; text-align:center; color:var(--muted); }
+  .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .modal-bg.open { display:flex; }
+  .modal { background:#fff; border-radius:14px; padding:18px; width:min(760px,100%); max-height:85vh; overflow:auto; }
+  .modal h3 { margin:0 0 10px; }
+  pre.body { white-space:pre-wrap; font-family:inherit; font-size:13px; background:#f8fafc; padding:12px; border-radius:10px; border:1px solid var(--line); }
+  a { color:var(--accent); }
+  .telemetry { font-size:11px; color:var(--muted); margin-top:8px; }
+  @media (max-width:760px){ header .sub{display:none} td,th{padding:6px} .person{font-size:12px} }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>JobBeacon Leads</h1><span class="sub">lookalike job-seeker leads · daily outreach</span></div>
+  <div class="right">
+    <span id="authState" class="muted" style="color:#94a3b8;font-size:12px"></span>
+    <button id="loginBtn" class="secondary">Admin login</button>
+    <button id="logoutBtn" class="ghost" style="display:none">Logout</button>
+  </div>
+</header>
+<main>
+  <div class="cards" id="cards"></div>
+  <div class="tabs">
+    <button class="tab active" data-tab="leads">Leads</button>
+    <button class="tab" data-tab="sent">Sent</button>
+    <button class="tab" data-tab="suppressions">Suppressions</button>
+  </div>
+  <div id="leadsPanel" class="panel">
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search name, title, company, location, email...">
+      <select id="status"><option value="">All statuses</option></select>
+      <select id="source"><option value="">All sources</option></select>
+      <select id="open"><option value="">Open-to-work: any</option><option value="1">Open-to-work only</option></select>
+      <select id="has_email"><option value="">Email: any</option><option value="1">Has email</option></select>
+      <select id="min_score"><option value="">Min score: any</option><option value="80">80+</option><option value="90">90+</option><option value="95">95+</option></select>
+      <button id="exportBtn" class="green" style="display:none">Export CSV</button>
+    </div>
+    <div id="leadsTable"></div>
+    <div class="pager">
+      <button id="prev" class="secondary">Prev</button><span id="pageInfo" class="muted"></span><button id="next" class="secondary">Next</button>
+    </div>
+  </div>
+  <div id="sentPanel" class="panel" style="display:none">
+    <div id="sentTable"></div>
+  </div>
+  <div id="supPanel" class="panel" style="display:none">
+    <div id="supTable"></div>
+  </div>
+  <div class="telemetry" id="telemetry"></div>
+</main>
+
+<div class="modal-bg" id="loginModal">
+  <div class="modal" style="max-width:420px">
+    <h3>Admin login</h3>
+    <p class="muted">Enter the portal admin password to reveal emails, exports, and outreach data.</p>
+    <div style="display:flex;gap:8px">
+      <input type="password" id="pw" placeholder="Password" style="flex:1">
+      <button id="pwSubmit">Login</button>
+    </div>
+    <p id="pwErr" style="color:var(--bad);font-size:12px"></p>
+  </div>
+</div>
+
+<div class="modal-bg" id="emailModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h3 id="emTitle">Email preview</h3><button class="secondary" onclick="closeEmail()">Close</button>
+    </div>
+    <div class="muted" id="emMeta" style="font-size:12px;margin-bottom:10px"></div>
+    <pre class="body" id="emBody"></pre>
+  </div>
+</div>
+
+<script>
+let state = { admin:false, page:1, pages:1, tab:'leads' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path, opts={}) {
+  const r = await fetch(path, {credentials:'same-origin', ...opts});
+  let j = null; try { j = await r.json(); } catch(e) {}
+  if (!r.ok) throw new Error((j && j.error) || ('HTTP '+r.status));
+  return j;
+}
+function fmt(d) { if (!d) return ''; try { const x=new Date(d); return x.toLocaleDateString('en-US',{month:'short',day:'numeric'})+ ' ' + x.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); } catch(e){ return d; } }
+
+async function loadStats() {
+  const s = await api('/api/stats');
+  state.admin = !!s.admin;
+  $('authState').textContent = s.admin ? 'Admin' : 'Read-only';
+  $('loginBtn').style.display = s.admin ? 'none' : '';
+  $('logoutBtn').style.display = s.admin ? '' : 'none';
+  $('exportBtn').style.display = s.admin ? '' : 'none';
+  const sentSub = `${s.sent_today_et}/${s.daily_cap} today · ${s.sent_last_24h} last 24h`;
+  const cards = [
+    ['Total leads', s.total_leads, `${s.us} US · ${s.open_to_work} open-to-work`],
+    ['Ready queue', s.ready, 'verified personal emails'],
+    ['Emails sent', s.sent_total, sentSub],
+    ['Verified emails', s.verified, `${s.suppressions} opt-outs`],
+    ['Treg spend today', '$' + Number(s.cost_today_usd||0).toFixed(2), (s.by_source||[]).slice(0,2).map(x=>x.source+' '+x.n).join(' · ')],
+  ];
+  $('cards').innerHTML = cards.map(c=>`<div class="card"><div class="k">${esc(c[0])}</div><div class="v">${esc(c[1])}</div><div class="s">${esc(c[2])}</div></div>`).join('');
+  $('telemetry').textContent = `Updated ${fmt(s.generated_at)} · statuses: ` + Object.entries(s.by_status||{}).map(([k,v])=>`${k} ${v}`).join(', ');
+  return s;
+}
+
+async function loadMeta() {
+  const m = await api('/api/meta');
+  const st = $('status'), so = $('source');
+  if (st.options.length <= 1) {
+    m.statuses.forEach(x=>{ const o=document.createElement('option'); o.value=x; o.textContent=x; st.appendChild(o); });
+    m.sources.forEach(x=>{ const o=document.createElement('option'); o.value=x; o.textContent=x; so.appendChild(o); });
+  }
+}
+
+function filterParams(includePage=true) {
+  const p = new URLSearchParams();
+  if ($('q').value.trim()) p.set('q', $('q').value.trim());
+  if ($('status').value) p.set('status', $('status').value);
+  if ($('source').value) p.set('source', $('source').value);
+  if ($('open').value) p.set('open', $('open').value);
+  if ($('has_email').value) p.set('has_email', $('has_email').value);
+  if ($('min_score').value) p.set('min_score', $('min_score').value);
+  if (includePage) { p.set('page', state.page); p.set('per_page', '50'); }
+  return p;
+}
+
+async function loadLeads() {
+  const d = await api('/api/leads?' + filterParams().toString());
+  state.pages = d.pages;
+  $('pageInfo').textContent = `Page ${d.page} of ${d.pages} · ${d.total} leads`;
+  $('prev').disabled = d.page <= 1; $('next').disabled = d.page >= d.pages;
+  if (!d.items.length) { $('leadsTable').innerHTML = '<div class="empty">No leads match these filters.</div>'; return; }
+  const rows = d.items.map(l => {
+    const li = l.lead_key ? `<a href="${esc(l.lead_key)}" target="_blank" rel="noopener">LinkedIn</a>` : '';
+    const email = l.email_locked ? `<span class="lock">${esc(l.email)}</span>` : (l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : '<span class="muted">—</span>');
+    const signal = (l.signal||'').slice(0,220);
+    return `<tr>
+      <td><div class="person">${esc(l.name)}</div><div class="muted">${esc(l.title)}${l.company ? ' · '+esc(l.company) : ''}</div><div class="snippet">${esc(signal)}</div></td>
+      <td>${esc(l.location)}</td>
+      <td>${email}${l.email_verified ? ' <span class="pill ready">verified</span>' : ''}</td>
+      <td><span class="pill ${esc(l.status)}">${esc(l.status)}</span>${l.open_signal ? '<br><span class="muted">open to work</span>' : ''}</td>
+      <td>${esc(l.score)}</td>
+      <td class="muted">${esc(l.source)}<br>${esc(fmt(l.found_at))}</td>
+      <td>${li}</td>
+    </tr>`;
+  }).join('');
+  $('leadsTable').innerHTML = `<div style="overflow-x:auto"><table><thead><tr><th>Lead</th><th>Location</th><th>Email</th><th>Status</th><th>Score</th><th>Source / Found</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+async function loadSent() {
+  const d = await api('/api/outreach/sends');
+  if (!d.items.length) { $('sentTable').innerHTML = '<div class="empty">No emails sent yet.</div>'; return; }
+  const rows = d.items.map(l => `<tr>
+    <td><div class="person">${esc(l.name)}</div><div class="muted">${esc(l.title)}${l.company ? ' · '+esc(l.company):''}</div></td>
+    <td>${esc(l.email)}</td><td>${esc(l.location)}</td>
+    <td>${esc(l.subject)}</td><td class="muted">${esc(fmt(l.sent_at))}<br>${esc(l.resend_id)}</td>
+    <td><button class="secondary" onclick="previewEmail('${esc(l.lead_key).replace(/'/g,'')}')">Preview</button></td>
+  </tr>`).join('');
+  $('sentTable').innerHTML = `<div style="overflow-x:auto"><table><thead><tr><th>Lead</th><th>Email</th><th>Location</th><th>Subject</th><th>Sent / Resend ID</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+async function previewEmail(key) {
+  try {
+    const d = await api('/api/outreach/email?lead_key=' + encodeURIComponent(key));
+    $('emTitle').textContent = d.subject || 'Email preview';
+    $('emMeta').textContent = `${d.email || ''} · ${fmt(d.sent_at)} · ${d.resend_id || ''}`;
+    $('emBody').textContent = d.text || (d.html ? d.html.replace(/<[^>]+>/g,' ') : 'Body not stored for this send.');
+    $('emailModal').classList.add('open');
+  } catch(e) { alert('Preview failed: ' + e.message); }
+}
+function closeEmail(){ $('emailModal').classList.remove('open'); }
+
+async function loadSuppressions() {
+  const d = await api('/api/outreach/suppressions');
+  if (!d.items.length) { $('supTable').innerHTML = '<div class="empty">No suppressions yet.</div>'; return; }
+  const rows = d.items.map(x => `<tr><td>${esc(x.email)}</td><td>${esc(x.reason)}</td><td class="muted">${esc(fmt(x.created_at))}</td></tr>`).join('');
+  $('supTable').innerHTML = `<table><thead><tr><th>Email</th><th>Reason</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  $('leadsPanel').style.display = tab === 'leads' ? '' : 'none';
+  $('sentPanel').style.display = tab === 'sent' ? '' : 'none';
+  $('supPanel').style.display = tab === 'suppressions' ? '' : 'none';
+  if (tab === 'leads') loadLeads().catch(showErr);
+  if (tab === 'sent') loadSent().catch(showErr);
+  if (tab === 'suppressions') loadSuppressions().catch(showErr);
+}
+function showErr(e){ console.error(e); $('telemetry').textContent = 'Error: ' + e.message; }
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+let qTimer = null;
+['q','status','source','open','has_email','min_score'].forEach(id => {
+  const el = $(id);
+  el.addEventListener(id === 'q' ? 'input' : 'change', () => {
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => { state.page = 1; loadLeads().catch(showErr); }, id === 'q' ? 250 : 0);
+  });
+});
+$('prev').addEventListener('click', () => { if (state.page > 1) { state.page--; loadLeads().catch(showErr); } });
+$('next').addEventListener('click', () => { if (state.page < state.pages) { state.page++; loadLeads().catch(showErr); } });
+$('exportBtn').addEventListener('click', () => { window.location = '/api/export.csv?' + filterParams(false).toString(); });
+$('loginBtn').addEventListener('click', () => { $('loginModal').classList.add('open'); $('pw').focus(); });
+$('logoutBtn').addEventListener('click', async () => { await api('/api/admin/logout', {method:'POST'}); location.reload(); });
+$('pwSubmit').addEventListener('click', async () => {
+  try {
+    await api('/api/admin/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({password: $('pw').value})});
+    location.reload();
+  } catch(e) { $('pwErr').textContent = 'Invalid password'; }
+});
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('pwSubmit').click(); });
+$('loginModal').addEventListener('click', e => { if (e.target === $('loginModal')) $('loginModal').classList.remove('open'); });
+$('emailModal').addEventListener('click', e => { if (e.target === $('emailModal')) closeEmail(); });
+
+(async () => {
+  try {
+    await loadMeta();
+    await loadStats();
+    await loadLeads();
+  } catch(e) { showErr(e); }
+})();
+</script>
+</body>
+</html>
